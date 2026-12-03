@@ -2589,10 +2589,15 @@ def reset_pymol():
 
 def load_pdb_in_pymol(partial_pdbx_dir, pdb_chain, pdb_align_ind_list, pdb_disp_ind_list, backbone_atom_list, sugar_atom_list, load_name_id, is_cif, loop_name):
     pdb_id, chain_id = pdb_chain.strip().split('_')
-    pdb_load_name = 'pdb_' + str(load_name_id)
-    chain_load_name = 'rna_' + str(load_name_id)
-    target_load_name = 'target_' + str(load_name_id)
-    display_load_name = 'display_target_' + str(load_name_id)
+    # load_name_id is the motif ID (e.g. 7OIG_2_408-415_426-432), so PyMOL objects map back to Subcluster_output.csv.
+    # Selection names start with a descriptive word so it stays visible when PyMOL's object panel truncates long names:
+    #   chain_<id>   : the loop's chain in the loaded file
+    #   aligned_<id> : residues aligned to the other subcluster members
+    #   loop_<id>    : all residues of the loop
+    pdb_load_name = str(load_name_id)
+    chain_load_name = 'chain_' + str(load_name_id)
+    target_load_name = 'aligned_' + str(load_name_id)
+    display_load_name = 'loop_' + str(load_name_id)
 
     if is_cif:
         # pymol.cmd.load(os.path.join(pdb_dir, pdb_id+'.cif'), pdb_load_name)
@@ -3512,6 +3517,39 @@ def check_and_save_pymol_figure_of_a_loop_with_protein(r, pymol_load_info, image
         pymol.cmd.hide()
         config_pymol_cartoon('red', show_label)
 
+def get_pymol_object_names(loop_list, load_id_dict, input_index_type):
+    # Map each loop to a PyMOL object name equal to its motif ID in Subcluster_output.csv
+    # (e.g. 7OIG_2:408-415_426-432 -> 7OIG_2_408-415_426-432). Loops inside this module are
+    # FASTA-indexed, so they are converted back to PDB index when the input index type is PDB.
+    pymol_name_dict = {}
+    used_names = set()
+    for (i, r1) in loop_list:
+        motif_id = r1
+        if input_index_type == 'pdb':
+            try:
+                motif_id = convert_a_loop_from_FASTA_to_PDB(r1)
+            except Exception as e:
+                logger.warning('Could not convert ' + str(r1) + ' to PDB index for PyMOL object name (' + str(e) + '). Using FASTA index.')
+
+        name = re.sub(r'[^A-Za-z0-9_.+-]', '_', motif_id.strip())
+        # PyMOL object names are case-insensitive (e.g. chains 'A' and 'a' would clash and one object
+        # would replace the other), so compare in lower case and add the loop's position on a clash
+        if name.lower() in used_names:
+            name = name + '_row' + str(load_id_dict[(i, r1)][1])
+        used_names.add(name.lower())
+        pymol_name_dict[(i, r1)] = name
+
+    return pymol_name_dict
+
+def group_loop_objects_in_pymol(group_name, pymol_load_info_dict):
+    # Remove the temporary selection 't' (see get_ordered_loop_coordinates) and group all loaded
+    # loop objects under the subcluster name before saving the session
+    pymol.cmd.delete('t')
+    loaded_objects = set(pymol.cmd.get_names('objects'))
+    loop_objects = [pymol_load_info_dict[k][0] for k in pymol_load_info_dict if pymol_load_info_dict[k][0] in loaded_objects]
+    if len(loop_objects) > 0:
+        pymol.cmd.group(group_name, ' '.join(loop_objects))
+
 def generate_pymol_images(time_in_distance_calc, removable_text_file_list, partial_pdbx_dir, superimposition_output_dir, subfamily_details_dir, superimposition_details_dir, pymol_session_dir, current_rmsd_data_dict, alignment_data, pdb_organism_details, loop_type, set_view_manually, draw_figures, show_extended_loop, generate_subfamilies, input_index_type, is_cif=True):
 
     # print("Using this generate pymol images")
@@ -3589,6 +3627,9 @@ def generate_pymol_images(time_in_distance_calc, removable_text_file_list, parti
         for loop_id, (i, r1) in enumerate(loop_list):
             load_id = str(cluster_id) + '__' + str(loop_id + 1)
             load_id_dict[(i, r1)] = (load_id, loop_id + 1)
+
+        # PyMOL object name for each loop: its motif ID as written in Subcluster_output.csv (':' -> '_')
+        pymol_name_dict = get_pymol_object_names(loop_list, load_id_dict, input_index_type)
 
         # logger.info('Generating loop boundaries')
         ### Generate boundary of each loop in the context of the cluster (family)
@@ -3723,7 +3764,7 @@ def generate_pymol_images(time_in_distance_calc, removable_text_file_list, parti
                 initial_loop_image_dict[(i, r1)] = (r1, image_fname, 1)
 
                 if draw_figures:
-                    pymol_load_info_dict[(i, r1)] = load_one_pdb_in_pymol(partial_pdbx_dir, i, r1, loop_boundary_dict, loop_boundary_original_dict, load_id, is_cif, 'gray')
+                    pymol_load_info_dict[(i, r1)] = load_one_pdb_in_pymol(partial_pdbx_dir, i, r1, loop_boundary_dict, loop_boundary_original_dict, pymol_name_dict[(i, r1)], is_cif, 'gray')
                     loop_display_info_dict[(i, r1)], pymol_load_info_dict[(i, r1)] = translate_and_show_single_loop(pymol_load_info_dict[(i, r1)], loop_boundary_dict[(i,r1)], loop_boundary_original_dict[(i, r1)], load_id, image_fname, show_extended_loop, show_label, 'gray', 'gray')
 
                     displayed_motifs[(i, r1)] = pymol_load_info_dict[(i, r1)]
@@ -3908,6 +3949,7 @@ def generate_pymol_images(time_in_distance_calc, removable_text_file_list, parti
             if draw_figures == True:
                 if save_pymol_session == True:
                     pymol.cmd.deselect()
+                    group_loop_objects_in_pymol(str(cluster_id), pymol_load_info_dict)
                     # pymol.cmd._do('save ' + os.path.join(pymol_session_dir, str(cluster_id) + '-Sub' + str(component_id+1) + '.pse'))
                     # pymol.cmd.save(os.path.join(pymol_session_dir, str(cluster_id) + '-Sub' + str(component_id+1) + '.pse'))
                     pymol.cmd.save(os.path.join(pymol_session_dir, str(cluster_id) + '.pse'))
