@@ -96,7 +96,7 @@ def generate_tm_alignment_file_for_single_loop(alignment_dir, l1, l2_list):
 		# os.system('%s %s %s %s >> %s' % (scanx_aln_executable, file1, file2, param_string, output_fn))
 		os.system('%s %s %s %s >> %s' % (tmalign_executable, file1, file2, param_string, output_fn))
 
-def generate_alignment_file_for_single_loop(alignment_dir, l1, l2_list):
+def generate_alignment_file_for_single_loop(alignment_dir, l1, l2_list, output_path):
 
 	if strToNode(l1) in problematic_scanx_alignments:
 		return
@@ -134,7 +134,7 @@ def generate_alignment_file_for_single_loop(alignment_dir, l1, l2_list):
 		# print(exit_code)
 		if exit_code == 35584:
 			filex = os.path.join(motifscanx_dir, 'models/k-turn_consensus.struct')
-			outputx = os.path.join(root_dir, 'output/temp/temp.txt')
+			outputx = os.path.join(output_path, 'temp', 'temp.txt')
 			if strToNode(l1) not in problematic_scanx_alignments:
 				ec = os.system('%s %s %s %s > %s' % (scanx_aln_executable, file1, filex, param_string, outputx))
 				if ec == 35584:
@@ -441,7 +441,7 @@ def merge_list_dict(missing_reverse_pair_aln_dict, missing_pair_dict):
 			missing_reverse_pair_aln_dict[key] = []
 		missing_reverse_pair_aln_dict[key] += missing_pair_dict[key]
 
-def get_alignment_files(alignment_dir, alignment_tool, families, loop_node_list_str, is_alignment_from_user):
+def get_alignment_files(alignment_dir, alignment_tool, families, loop_node_list_str, is_alignment_from_user, output_path):
 	create_directory(alignment_dir)
 
 	# if is_alignment_from_user == False:
@@ -517,7 +517,7 @@ def get_alignment_files(alignment_dir, alignment_tool, families, loop_node_list_
 		if alignment_tool == 'tmalign':
 			generate_tm_alignment_file_for_single_loop(alignment_dir, l1, l2_list)
 		else:
-			generate_alignment_file_for_single_loop(alignment_dir, l1, l2_list)
+			generate_alignment_file_for_single_loop(alignment_dir, l1, l2_list, output_path)
 
 	# check and write alignment for other pairs
 	# if align_all_pair == True:

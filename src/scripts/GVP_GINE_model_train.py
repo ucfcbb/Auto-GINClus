@@ -930,7 +930,7 @@ def run_GVP_GINE_model(train_output, train_loader, val_loader, test_loader, gvp_
 def run_model(train_data_path, output_path, family_list, save_par, val_percen, test_percen):
     start_time = time.time()
 
-    train_output = output_path + "Train_motif_output"
+    train_output = os.path.join(output_path, "Train_motif_output")
     f_out = open(train_output, "w")
     f_out.close()
 
@@ -1151,7 +1151,7 @@ def run_model(train_data_path, output_path, family_list, save_par, val_percen, t
 
    
     ########### Write features in output file ###########
-    output_file = os.path.join(output_path + "Motif_train_embeddings.tsv")
+    output_file = os.path.join(output_path, "Motif_train_embeddings.tsv")
     fcsv = open(output_file, "w")
 
     channels = 64

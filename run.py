@@ -134,6 +134,7 @@ def main():
     ### create output directory
     root_dir = os.getcwd()
     output_path = os.path.join(root_dir, output_path)
+    create_directory(output_path)
     partial_pdbx_dir = os.path.join(data_dir, 'pdbx_extracted_ext' + str(loop_cif_extension))
     input_fname = os.path.join(output_path, 'temp/Subcluster_output.in')
     input_fname_base = os.path.basename(input_fname)
@@ -143,7 +144,7 @@ def main():
     alignment_dir1 = os.path.join(alignment_dir, alignment_tool1)
     alignment_dir2 = os.path.join(alignment_dir, alignment_tool2)   
 
-    cleanup_directories_for_next_run(train_data_path, candidate_data_path, partial_pdbx_dir, alignment_dir2, graphs_and_pickles_dir, clean_directory)
+    cleanup_directories_for_next_run(train_data_path, candidate_data_path, partial_pdbx_dir, alignment_dir2, graphs_and_pickles_dir, clean_directory, output_path)
 
     known_motif_family_list = prepare_data_and_generate_graphs(user_input_fname1, train_data_path, partial_pdbx_dir, loop_cif_extension, use_loop_name_in_graph_fname, dssr_type, input_index_type)
     logger.info('Graph generation for training complete.')
@@ -204,17 +205,17 @@ def main():
     ### Generate qscore for each subcluster
     if qscore == True:
         print('Generating Q-score for each subcluster...')
-        generate_all_pair_values(clusters, partial_pdbx_dir, input_index_type)
+        generate_all_pair_values(clusters, partial_pdbx_dir, input_index_type, output_path)
         print('Generating final Q-score.\n')
-        calc_qscore_for_each_subcluster(SUBCLUSTER_NO)
-        identify_new_motifs(qscore_threshold, R_val)
+        calc_qscore_for_each_subcluster(SUBCLUSTER_NO, output_path)
+        identify_new_motifs(qscore_threshold, R_val, output_path)
 
     ### Generate images for each subcluster
     if generate_images == True:
         print('Generating images for each subcluster...\n')
         generate_image_create_directory(output_path, alignment_tool1, alignment_tool2, clusters, loop_node_list_str, generate_images, directories1, directories2, alignment_data1, alignment_data2, rmsd_data_dict1, rmsd_data_dict2, input_index_type, superimposition_output_dir1, superimposition_output_dir2, subfamilies_dir1, subfamilies_dir2, pymol_session_dir1, pymol_session_dir2, superimposition_details_dir1, superimposition_details_dir2)
 
-    delete_directory("output/temp")
+    delete_directory(os.path.join(output_path, 'temp'))
     logger.info('Process complete.')
     logger.info('\nTotal time taken: ' + str(round((time.time() - process_start_time), 3)) + ' seconds.\n')
 
@@ -278,7 +279,7 @@ def generate_alignment_scanx_tmalign(input_fname, input_fname_base, output_path,
     create_directory(pymol_session_dir2)
 
     # formatting cluster output
-    SUBCLUSTER_NO = preprocess_subcluster_output() # temporarily commenting
+    SUBCLUSTER_NO = preprocess_subcluster_output(output_path) 
 
     clusters = {}
     fp_input = open(input_fname)
@@ -315,7 +316,7 @@ def generate_alignment_scanx_tmalign(input_fname, input_fname_base, output_path,
         prepare_executables()
 
         # ScanX
-        get_alignment_files(alignment_dir1, alignment_tool1, clusters, loop_node_list_str, is_alignment_from_user)
+        get_alignment_files(alignment_dir1, alignment_tool1, clusters, loop_node_list_str, is_alignment_from_user, output_path)
         print("Loops with segmant fault (for scanx):", problematic_scanx_alignments)
 
         new_clusters = {}
@@ -343,7 +344,7 @@ def generate_alignment_scanx_tmalign(input_fname, input_fname_base, output_path,
         # logger.info(str(filtered_count) + ' loops are filtered due to having HETATM.')
 
         # TM-align
-        get_alignment_files(alignment_dir2, alignment_tool2, clusters, loop_node_list_str, is_alignment_from_user)
+        get_alignment_files(alignment_dir2, alignment_tool2, clusters, loop_node_list_str, is_alignment_from_user, output_path)
         print("Loops having missing alignments for TM-align: ", problematic_tmalign_loops)
 
         directories2 = (partial_pdbx_dir, subfamilies_dir2, subfamily_details_dir2, superimposition_output_dir2, superimposition_details_dir2, pymol_session_dir2)
@@ -433,7 +434,7 @@ def prepare_data_and_generate_graphs(user_input_fname, output_dir, partial_pdbx_
     motif_family_list = generate_graphs_for_loops(user_input_fname, families, partial_pdbx_dir, output_dir, use_loop_name_in_graph_fname)
     return motif_family_list
 
-def cleanup_directories_for_next_run(train_data_path, candidate_data_path, partial_pdbx_dir, alignment_dir2, graphs_and_pickles_dir, clean_directory):
+def cleanup_directories_for_next_run(train_data_path, candidate_data_path, partial_pdbx_dir, alignment_dir2, graphs_and_pickles_dir, clean_directory,  output_path):
     
     if clean_directory:
         delete_directory(train_data_path)
@@ -445,8 +446,8 @@ def cleanup_directories_for_next_run(train_data_path, candidate_data_path, parti
         # delete_directory(alignment_dir2)
 
     # delete_directory(subcluster_images)
-    remove_all_from_dir(subcluster_images_scanx)
-    remove_all_from_dir(subcluster_images_tmalign)
+    remove_all_from_dir(os.path.join(output_path, 'subcluster_images', 'scanx'))
+    remove_all_from_dir(os.path.join(output_path, 'subcluster_images', 'tmalign'))
 
     tmalign_pickle_file1 = os.path.join(graphs_and_pickles_dir, 'tmalign_alignment_data_Subcluster_output.in.pickle2')
     tmalign_pickle_file2 = os.path.join(graphs_and_pickles_dir, 'tmalign_rmsd_data_Subcluster_output.in.pickle2')

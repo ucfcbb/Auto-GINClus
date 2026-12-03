@@ -160,9 +160,9 @@ train_data_path = 'graphs_dir/Train_Graph_Data/'
 candidate_data_path = 'graphs_dir/Candidate_Graph_Data/'
 train_dt_path = 'GVPGINE_motif_hetero_dt'
 candidate_dt_path = 'GVPGINE_loop_hetero_dt'
-subcluster_images = 'output/subcluster_images'
-subcluster_images_scanx = 'output/subcluster_images/scanx/'
-subcluster_images_tmalign = 'output/subcluster_images/tmalign/'
+# subcluster_images = 'output/subcluster_images'
+# subcluster_images_scanx = 'output/subcluster_images/scanx/'
+# subcluster_images_tmalign = 'output/subcluster_images/tmalign/'
 
 ##### DIRECTORIES ##### DIRECTORIES ##### DIRECTORIES ##### DIRECTORIES ##### DIRECTORIES ##### DIRECTORIES #####
 

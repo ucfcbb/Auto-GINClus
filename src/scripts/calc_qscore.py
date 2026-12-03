@@ -40,12 +40,12 @@ def read_max_min_val(input_file_location):
 
 
 
-def calc_qscore_for_each_subcluster(SUBCLUSTER_NO):
+def calc_qscore_for_each_subcluster(SUBCLUSTER_NO, output_path):
 
     # Nabila debug
     ### Count number of loops in a cluster
     SUBCLUS_member_dic = {}
-    input_subcluster_out = 'output/temp/Subcluster_output.in'
+    input_subcluster_out = os.path.join(output_path, 'temp', 'Subcluster_output.in')
     subclus_file = open(input_subcluster_out, "r")
 
     while(True):
@@ -61,8 +61,8 @@ def calc_qscore_for_each_subcluster(SUBCLUSTER_NO):
     SUBCLUS_Dic = {}
     SUBCLUS_motif_dic = {}
     
-    input_file_location = 'output/temp/Subcluster_output_qscore_temp.csv'
-    output_file_location = 'output/Subcluster_output_qscore.csv'
+    input_file_location = os.path.join(output_path, 'temp', 'Subcluster_output_qscore_temp.csv')
+    output_file_location =  os.path.join(output_path, 'Subcluster_output_qscore.csv')
 
     infile = open(input_file_location, "r")
     header = infile.readline()
@@ -161,11 +161,11 @@ def calc_qscore_for_each_subcluster(SUBCLUSTER_NO):
     outfile.close()
 
 
-def identify_new_motifs(qscore_threshold, R_val):
+def identify_new_motifs(qscore_threshold, R_val, output_path):
 
-    qscore_file = 'output/Subcluster_output_qscore.csv'
-    subcluster_file = 'output/Subcluster_output.csv'
-    output_file = 'output/New_RNA_motif_subclusters.csv'
+    qscore_file = os.path.join(output_path,'Subcluster_output_qscore.csv')
+    subcluster_file = os.path.join(output_path,'Subcluster_output.csv')
+    output_file = os.path.join(output_path, 'New_RNA_motif_subclusters.csv')
 
     ### Filtering subclusters based on Q-score threshold and R
     Filtered_subcluster_list = []

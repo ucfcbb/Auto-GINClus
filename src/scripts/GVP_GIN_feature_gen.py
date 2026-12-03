@@ -591,7 +591,7 @@ def run_GVP_GINE_model(dataset, gvp_model, optimizer_gvp, gvp_criterion, model, 
 
 def generate_feature(candidate_data_path, family_list, output_path, input_index_type):
 
-    output_file_name = output_path + "Candidate_motif_output.txt"
+    output_file_name = os.path.join(output_path, "Candidate_motif_output.txt")
     start_time = time.time()
 
     f_out = open(output_file_name, "w")

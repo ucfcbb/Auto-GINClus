@@ -95,13 +95,13 @@ def create_directory(dir_to_create):
     if not os.path.exists(dir_to_create):
         os.makedirs(dir_to_create)
 
-def preprocess_subcluster_output():
+def preprocess_subcluster_output(output_path):
 
-    temp_dir = 'output/temp'
+    temp_dir = os.path.join(output_path, 'temp')
     create_directory(temp_dir)
 
-    input_fname = 'output/Subcluster_output.csv'
-    output_fname = 'output/temp/Subcluster_output.in'
+    input_fname = os.path.join(output_path, 'Subcluster_output.csv')
+    output_fname = os.path.join(output_path, 'temp', 'Subcluster_output.in')
     fp = open(input_fname)
     lines = fp.readlines()
     fp.close()
@@ -135,10 +135,10 @@ def preprocess_subcluster_output():
 
     return len(clusters)
 
-def generate_all_pair_values(clusters, partial_pdbx_dir, input_index_type):
+def generate_all_pair_values(clusters, partial_pdbx_dir, input_index_type, output_path):
 
-    input_fname = 'output/temp/Subcluster_output.in'
-    output_fname = 'output/temp/Subcluster_output_qscore_temp.csv'
+    input_fname = os.path.join(output_path,'temp','Subcluster_output.in')
+    output_fname = os.path.join(output_path,'temp','Subcluster_output_qscore_temp.csv')
    
     fp = open(input_fname)
     lines = fp.readlines()
